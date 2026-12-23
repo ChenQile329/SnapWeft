@@ -40,7 +40,7 @@ export function board(state: State) {
     <footer>本周学习 <strong>8.5 h</strong>
     <div class="bars">${[40,70,55,86,60,38,50].map(h=>`<i style="height:${h}%"></i>`).join('')}</div></footer>
   </aside>` : ''}
-  </main><nav>VibeLens　 /　合成样例
+  </main><nav>SnapWeft　 /　合成样例
   ${states.map((id,i)=>`<a href="/${id}" aria-current="${state===id?'page':'false'}">${labels[i]}</a>`).join('')}
   </nav></body></html>`;
 }

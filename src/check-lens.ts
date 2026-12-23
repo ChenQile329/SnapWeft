@@ -6,6 +6,7 @@ import {mkdirSync,mkdtempSync,writeFileSync,readFileSync} from 'node:fs';
 import {chromium} from 'playwright';
 import {lens} from './lens.js';
 import {board} from '../examples/board/index.js';
+import {execFileSync} from 'node:child_process';
 
 mkdirSync('artifacts',{recursive:true});
 const dir=mkdtempSync(resolve('artifacts','时间线 验证-'));
@@ -58,6 +59,23 @@ try{
   await count(5);
   await p.waitForTimeout(400);
   await p.screenshot({path:join(dir,'timeline.png')});
+  if(process.env.RENDER_PUBLIC_DEMO==='1'){
+    // Publish only the synthetic timeline. Exclude local paths and storage details.
+    await p.addStyleTag({content:'#target,footer{display:none!important}h1{margin-bottom:16px}'});
+    for(const [frame,index] of [4,3,2,0,2].entries()){
+      await p.locator('#items button').nth(index).click();
+      await p.waitForSelector('#items button:nth-child('+(index+1)+').selected');
+      await p.locator('#picture').evaluate(el=>(el as HTMLImageElement).decode());
+      await p.screenshot({path:join(dir,'sample-'+frame+'.png')});
+    }
+    execFileSync('ffmpeg',['-nostdin','-loglevel','error','-n','-framerate','1/2',
+      '-i',join(dir,'sample-%d.png'),'-filter_complex',
+      'scale=1008:-1:flags=lanczos,split[a][b];[a]palettegen[p];[b][p]paletteuse=dither=bayer',
+      '-loop','0',join(dir,'demo.gif')]);
+    await p.locator('#latest').click();
+    await p.waitForSelector('#items button:first-child.selected');
+    await p.locator('#picture').evaluate(el=>(el as HTMLImageElement).decode());
+  }
   const pixel=await p.locator('#picture').evaluate(async el=>{
     const img=el as HTMLImageElement;
     await img.decode();

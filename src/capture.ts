@@ -23,7 +23,7 @@ export class Recorder {
 
   private async sample(){
     if(!this.browser?.isConnected())
-      this.browser=await chromium.launch({channel:process.env.VIBELENS_BROWSER||'chrome'});
+      this.browser=await chromium.launch({channel:process.env.SNAPWEFT_BROWSER || process.env.VIBELENS_BROWSER||'chrome'});
     const context=await this.browser.newContext({viewport:{width:1280,height:720},deviceScaleFactor:1,
       serviceWorkers:'block',acceptDownloads:false,locale:'zh-CN',timezoneId:'Asia/Shanghai',reducedMotion:'reduce'});
     try{

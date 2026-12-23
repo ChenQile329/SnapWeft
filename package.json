@@ -1,5 +1,6 @@
 {
-  "name": "vibelens",
+  "name": "snapweft",
+  "license": "MIT",
   "version": "0.0.2",
   "description": "Local visual history and snapshot timeline for web projects",
   "scripts": {

@@ -6,6 +6,6 @@ if(!values.root||!values.url){
   process.exitCode=1;
 }else{
   const app=await lens({root:values.root,url:values.url,mask:values.mask||''});
-  console.log('VibeLens · 用浏览器打开以下私有链接，确认后才会开始采集。关闭标签页不会停止。Ctrl+C 退出。\n'+app.link);
+  console.log('SnapWeft · 用浏览器打开以下私有链接，确认后才会开始采集。关闭标签页不会停止。Ctrl+C 退出。\n'+app.link);
   process.once('SIGINT',()=>void app.close());
 }

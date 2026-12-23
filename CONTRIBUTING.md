@@ -1,4 +1,4 @@
-# 参与 VibeLens
+# 参与 SnapWeft
 
 先按 [README](README.md) 配置 Node 22、Chrome、FFmpeg 和 ffprobe。在干净的检出目录执行 `npm ci --ignore-scripts`。Windows PowerShell 可使用 `npm.cmd`。
 

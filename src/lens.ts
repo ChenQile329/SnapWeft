@@ -1,7 +1,7 @@
 import {createServer} from 'node:http';
 import {once} from 'node:events';
 import {randomBytes,createHash} from 'node:crypto';
-import {readFileSync,realpathSync,statSync,mkdirSync} from 'node:fs';
+import {readFileSync,realpathSync,statSync,mkdirSync,existsSync} from 'node:fs';
 import {resolve,join,relative,isAbsolute} from 'node:path';
 import {homedir} from 'node:os';
 import {Recorder,message,type Config} from './capture.js';
@@ -14,11 +14,16 @@ export async function lens(input:Config,dataDir?:string){
   const root=realpathSync(input.root);
   if(!statSync(root).isDirectory()) throw Error('请选择项目文件夹');
   const config={...input,root,url:url.href};
-  const base=resolve(dataDir||join(process.env.LOCALAPPDATA||homedir(),'VibeLens','projects'));
+  const hash=(text:string)=>createHash('sha256').update(text).digest('hex');
+  const home=process.env.LOCALAPPDATA||homedir();
+  const key=hash(root).slice(0,20);
+  const legacy=join(home,'VibeLens','projects');
+  const preferred=join(home,'SnapWeft','projects');
+  const existing=existsSync(join(legacy,key,'index.sqlite'))&&!existsSync(join(preferred,key,'index.sqlite'));
+  const base=resolve(dataDir||(existing?legacy:preferred));
   const rel=relative(root,base);
   if(!isAbsolute(rel)&&!rel.startsWith('..'))throw Error('数据目录必须在项目外');
-  const hash=(text:string)=>createHash('sha256').update(text).digest('hex');
-  const dir=join(base,hash(root).slice(0,20));
+  const dir=join(base,key);
   mkdirSync(dir,{recursive:true});
   const db=join(dir,'index.sqlite');
   const rec=new Recorder(config,new History(db,hash(JSON.stringify([url.href,input.mask,'1280x720']))));

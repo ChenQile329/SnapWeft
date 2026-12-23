@@ -1,4 +1,4 @@
-name: VibeLens checks
+name: SnapWeft checks
 on:
   push:
     branches: [main]

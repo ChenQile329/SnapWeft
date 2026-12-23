@@ -14,7 +14,7 @@ async function capture(dir: string) {
   const app = await start();
   try {
     const browser = await chromium.launch({
-      channel: process.env.VIBELENS_BROWSER || 'chrome', headless:true
+      channel: process.env.SNAPWEFT_BROWSER || process.env.VIBELENS_BROWSER || 'chrome', headless:true
     });
     try {
       const page = await browser.newPage({viewport:size, deviceScaleFactor:1, locale:'zh-CN'});

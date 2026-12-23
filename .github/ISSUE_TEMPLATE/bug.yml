@@ -1,0 +1,26 @@
+name: Bug report / 问题反馈
+description: Report a reproducible problem using synthetic data. 请使用模拟数据。
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: "Remove dashboard links, credentials, personal paths and private screenshots. 请勿上传工作台链接、凭据、真实目录或私人截图。"
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce / 复现步骤
+      description: Can you reproduce this with npm run demo?
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual behavior / 预期与实际结果
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: OS, Node, Chrome and project version / 运行环境与项目版本
+    validations:
+      required: true
