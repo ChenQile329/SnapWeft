@@ -1,0 +1,31 @@
+name: VibeLens checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.23.2'
+      - name: Prepare browser and video tools
+        run: |
+          google-chrome --version
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-noto-cjk
+      - run: npm ci --ignore-scripts
+      - name: Verify screenshots and video
+        run: npm test
+      - name: Verify local timeline and masking
+        run: npm run test:lens

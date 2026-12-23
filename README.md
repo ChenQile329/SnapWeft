@@ -1,5 +1,7 @@
 # VibeLens · 本地网页开发时间线
 
+[版本记录](CHANGELOG.md) · [贡献指南](CONTRIBUTING.md)
+
 ## 开始体验
 
 在 VibeLens 目录运行。首次安装使用 Node 22.23.2、Chrome 和 `npm.cmd ci --ignore-scripts`。当前工作区已安装依赖。Node 22 的 SQLite 实验性警告不影响本次测试。
