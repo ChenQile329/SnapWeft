@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VibeLens · 课程看板对比</title>
+<style>
+*{box-sizing:border-box}
+body{background:#10131a;color:#edf1fc;font:15px/1.6 "Microsoft YaHei",sans-serif;margin:0 auto;width:min(94%,1080px);padding:24px 0}
+header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header b{font:bold 22px system-ui}header b::before{content:"◩";color:#75e3c3;margin-right:10px}
+small,footer{color:#a5b2c8}
+h1{font-size:clamp(20px,3vw,28px);margin:18px 0 2px}
+p{color:#bac6dd;margin:0 0 16px}
+#stage{position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:12px;--x:50%}
+img,input,#bar,video{position:absolute;inset:0;width:100%;height:100%;margin:0}
+#after{clip-path:inset(0 0 0 var(--x))}
+#bar{left:var(--x);width:3px;background:#22b99c;transform:translateX(-50%)}
+#bar::after{content:"↔";position:absolute;top:50%;transform:translate(-48%,-50%);background:#152438;color:white;border:2px solid #56e5be;border-radius:50%;width:38px;text-align:center;font:22px/38px system-ui}
+input{cursor:ew-resize;opacity:0}
+#stage:focus-within{outline:2px solid #76dec6;outline-offset:4px}
+button{border:1px solid #445065;background:#202838;color:white;padding:9px 15px;border-radius:8px;cursor:pointer;font:inherit}
+button[aria-pressed=true]{color:#14231f;background:#86e6c8}
+footer{margin-top:16px}a{color:#91e4cf;margin-left:10px}
+</style>
+<header><b>VibeLens</b><small>技术验证　/　课程看板　·　合成数据</small>
+<div><button aria-pressed="true">拖动对比</button> <button aria-pressed="false">播放 6 秒短片</button></div></header>
+<h1>新建课程按钮去哪了？</h1>
+<p>左侧的计划栏挡住了按钮。右侧为修复后的布局，课程列表给侧栏留出了空间。</p>
+<div id="stage">
+  <img src="blocked.png" alt="修复前，按钮被遮挡">
+  <img src="fixed.png" id="after" alt="修复后，按钮恢复可见">
+  <div id="bar"></div>
+  <input type="range" aria-label="修复前画面比例" value="50" min="0" max="100">
+  <video controls playsinline muted hidden src="comparison.mp4"></video>
+</div>
+<footer><span>1280 × 720　 /　30 fps　 /　H.264</span>
+<div>原始快照 <a href="empty.png">空白</a><a href="list.png">列表</a><a href="blocked.png">遮挡</a><a href="fixed.png">修复</a><a href="dark.png">深色</a></div></footer>
+<script>
+const [compare, play] = document.querySelectorAll('button');
+const video = document.querySelector('video');
+const range = document.querySelector('input');
+range.oninput = () => document.querySelector('#stage').style.setProperty('--x', range.value+'%');
+function mode(movie) {
+  video.hidden = !movie;
+  range.hidden = movie;
+  compare.setAttribute('aria-pressed', String(!movie));
+  play.setAttribute('aria-pressed', String(movie));
+  if(movie) { video.currentTime=0; video.play(); } else video.pause();
+}
+compare.onclick = () => mode(false);
+play.onclick = () => mode(true);
+</script>
+</html>

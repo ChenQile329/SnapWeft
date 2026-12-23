@@ -1,0 +1,17 @@
+node_modules/
+dist/
+artifacts/
+*.log
+.env*
+!.env.example
+*.sqlite*
+*.db
+*.db-wal
+*.db-shm
+coverage/
+playwright-report/
+test-results/
+*.pem
+*.key
+.DS_Store
+Thumbs.db

@@ -1,0 +1,84 @@
+import {strict as assert} from 'node:assert';
+import {createServer} from 'node:http';
+import {once} from 'node:events';
+import {resolve,join} from 'node:path';
+import {mkdirSync,mkdtempSync,writeFileSync,readFileSync} from 'node:fs';
+import {chromium} from 'playwright';
+import {lens} from './lens.js';
+import {board} from '../examples/board/index.js';
+
+mkdirSync('artifacts',{recursive:true});
+const dir=mkdtempSync(resolve('artifacts','时间线 验证-'));
+const root=join(dir,'示例 项目');
+mkdirSync(root);
+const file=join(root,'index.html');
+const css=readFileSync('examples/board/style.css','utf8');
+function change(state:Parameters<typeof board>[0],mask=true){
+  const page=board(state).replace('<link rel="stylesheet" href="/style.css">','<style>'+css+'</style>');
+  writeFileSync(file,mask?page:page.replace('<header>','<header class="missing">'));
+}
+change('list');
+const site=createServer((_,res)=>res.end(readFileSync(file)));
+site.listen(0,'127.0.0.1');
+await once(site,'listening');
+const address=site.address();
+assert(address&&typeof address==='object');
+const config={root,url:'http://127.0.0.1:'+address.port+'/',mask:'header:not(.missing) b'};
+const dbDir=join(dir,'storage');
+let app=await lens(config,dbDir);
+const browser=await chromium.launch({channel:'chrome'});
+try{
+  const p=await browser.newPage({viewport:{width:1440,height:900}});
+  p.on('pageerror',e=>console.error(e));
+  p.setDefaultTimeout(14000);
+  const count=(n:number)=>p.waitForFunction(n=>document.querySelectorAll('#items button').length===n,n);
+  const status=(s:string)=>p.locator('#status').filter({hasText:s}).waitFor();
+  await p.goto(app.link);
+  assert.equal((await p.request.post(new URL('/list',app.link).href)).status(),403);
+  await p.click('#inspect');
+  await p.waitForSelector('#begin');
+  await count(0);
+  await p.click('#begin');
+  await count(1);
+  for(let i=0;i<20;i++)change(i===19?'blocked':'empty');
+  await count(2);
+  change('blocked');
+  await status('已跳过');
+  await count(2);
+  change('fixed');
+  await count(3);
+  await p.click('#capture');
+  await count(4);
+  await p.click('#pause');
+  await p.waitForSelector('#resume');
+  change('dark');
+  await p.waitForTimeout(2200);
+  await count(4);
+  await p.click('#resume');
+  await count(5);
+  await p.waitForTimeout(400);
+  await p.screenshot({path:join(dir,'timeline.png')});
+  const pixel=await p.locator('#picture').evaluate(async el=>{
+    const img=el as HTMLImageElement;
+    await img.decode();
+    const ctx=document.createElement('canvas').getContext('2d')!;
+    ctx.drawImage(img,-1198,-32);
+    return [...ctx.getImageData(0,0,1,1).data];
+  });
+  assert.deepEqual(pixel,[23,34,50,255]);
+  change('empty',false);
+  await status('遮罩');
+  await count(5);
+  await p.goto('about:blank');
+  await app.close();
+  app=await lens(config,dbDir);
+  await p.goto(app.link);
+  await count(5);
+  await p.locator('#items button').last().click();
+  await p.locator('#title').filter({hasText:'首帧'}).waitFor();
+  console.log('PASS',dir);
+}finally{
+  await browser.close();
+  await app.close();
+  site.close();
+}
