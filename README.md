@@ -44,6 +44,12 @@ Add `--mask ".user-avatar"` to cover one visible element. The selector must matc
 - **Privacy.** A mask covers only the selected region. Keep sensitive data out of the page. Do not share the dashboard URL, databases or unreviewed captures.
 - **Limits.** Snapshots preserve pixels. They cannot restore source files. Video export is currently a separate synthetic demo.
 
+## Compare snapshots
+
+Once you have two snapshots, select one and click **对比快照**. Pick A and B by timestamp or use **载入更早快照** for older entries. Switch between **并排** (side by side), **滑块** (wipe, also works with arrow keys) and **变化高亮** (highlight). **交换** swaps the images. Press Escape to return to the timeline.
+
+The browser counts a pixel as changed if any RGB channel differs by at least 24 out of 255. With masking enabled, it excludes pixels matching the mask color in either image. This can also exclude page content of that color. The percentage measures visual changes, including dynamic content. It does not establish whether a change is a bug.
+
 ## Verify the build
 
 | Command | Coverage |

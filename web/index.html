@@ -21,6 +21,23 @@ aside{max-height:77vh;overflow:auto}#items{margin-top:16px}
 #stage img{width:100%}#intro{padding:18px;text-align:center}#intro h2{font-size:24px}#intro p{color:#bdcadd}
 footer{margin-top:14px;overflow-wrap:anywhere;font-size:12px}#error{color:#af2626}a{color:inherit} [hidden]{display:none!important}
 @media(max-width:800px){.grid{display:flex;flex-direction:column-reverse}aside{max-height:44vh}#status{margin-left:0}#intro h2{font-size:17px}}
+dialog{width:min(1360px,96vw);padding:20px;border:0;border-radius:18px;color:inherit}
+dialog::backdrop{background:#0d1d32b8}
+#pair{display:grid;grid-template-columns:1fr auto 1fr;gap:12px;margin:14px 0}
+#pair label{display:flex;align-items:center;gap:9px;font-weight:bold;min-width:0}
+#pair select{width:100%;min-width:0;border:1px solid #ced9e4;padding:10px;border-radius:8px;color:inherit;background:#f5f8fb}
+#views{display:flex;gap:4px;background:#eef2f6;border-radius:10px;padding:4px}
+#views button{background:transparent;border:0;padding:6px 14px}
+#views [aria-pressed=true]{background:#16344a;color:white}
+#screen{position:relative;background:#142234;border-radius:10px;overflow:hidden;margin:14px auto;max-width:105vh}
+#screen canvas{width:100%;display:block}
+#screen.split{max-width:none}
+#divider{position:absolute;top:0;bottom:0;width:3px;background:#00aa8b;pointer-events:none}
+#divider::after{content:'↔';position:absolute;top:50%;transform:translate(-50%,-50%);font-size:22px;background:#10384b;border:2px solid white;color:white;border-radius:50%;width:38px;text-align:center}
+#wipe{position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:ew-resize;opacity:0}
+#screen:focus-within{outline:3px solid #07876f;outline-offset:3px}
+#metric{font-weight:600;color:#087965;font-variant-numeric:tabular-nums}
+@media(max-width:620px){#pair{grid-template-columns:1fr}dialog{padding:12px}#pair button{padding:4px}}
 </style>
 <header><strong>SnapWeft</strong><small>本地工作台</small><span id="status">正在连接</span>
 <button id="inspect">预览页面</button><button class="primary" id="begin" hidden>确认并开始记录</button>
@@ -28,11 +45,23 @@ footer{margin-top:14px;overflow-wrap:anywhere;font-size:12px}#error{color:#af262
 <main><h1 id="name">项目</h1><div id="target" class="muted"></div><p id="error" role="alert"></p>
 <div class="grid"><aside><div class="row"><h2>快照时间线</h2><button id="latest">最新</button></div>
 <div id="items">暂无记录</div><button id="more" hidden>更早的快照</button></aside>
-<article><div class="row"><h2 id="title">连接预览</h2><small>Chromium　1280 × 720</small></div>
+<article><div class="row"><h2 id="title">连接预览</h2><button id="compare" disabled>对比快照</button></div>
 <div id="stage"><div id="intro"><h2>从第一张画面开始</h2><p>先预览本地页面，确认后才会监听并保存。</p></div><img id="picture" alt="当前画面" hidden></div>
 <div class="row"><span id="note">仅连接可信测试页。请使用脱敏数据，确认遮挡有效。</span><button id="back" hidden>返回待确认预览</button></div>
 </article></div>
 <footer><span id="changed"></span><span id="storage"></span>关闭标签页后仍会记录，请在终端按 Ctrl+C 停止。</footer></main>
+<dialog id="comparison" aria-labelledby="diffTitle">
+<div class="row"><h2 id="diffTitle">对比快照</h2><button id="closeDiff">关闭　Esc</button></div>
+<div id="pair">
+<label>A<select id="leftShot"></select></label><button id="swap">⇄ 交换</button>
+<label>B<select id="rightShot"></select></label></div>
+<div class="row"><div id="views">
+<button data-view="split">并排</button><button data-view="wipe">滑块</button><button data-view="heat">变化高亮</button>
+</div><span id="metric" role="status"></span></div>
+<div id="screen" hidden><canvas id="result" aria-label="快照对比画面"></canvas>
+<div id="divider"></div><input id="wipe" type="range" aria-label="A 画面占比" value="50"></div>
+<div class="row"><span class="muted" id="legend"></span><button id="older">载入更早快照</button></div>
+</dialog>
 <script>
 const $=id=>document.getElementById(id)
 const key=location.hash.slice(1)||sessionStorage.getItem('vl')
@@ -52,6 +81,7 @@ async function show(row){
   const src=await api(row?'image?id='+row.id:'preview',true)
   if(g!==generation){URL.revokeObjectURL(src);return}
   selected=row?.id||0
+  $('compare').disabled=!selected||rows.length<2
   showing=!row
   const img=$('picture')
   if(img.src)URL.revokeObjectURL(img.src)
@@ -85,6 +115,7 @@ async function list(more=false){
     api('thumb?id='+row.id,true).then(url=>{if(img.isConnected)img.src=url;else URL.revokeObjectURL(url)}).catch(fail)
   }
   if(!more&&follow&&rows.length)await show(rows[0])
+  $('compare').disabled=!selected||rows.length<2
 }
 async function refresh(){
   current=await api('state')
@@ -112,6 +143,7 @@ $('back').onclick=()=>show(null).catch(fail)
 $('more').onclick=()=>list(true).catch(fail)
 $('latest').onclick=()=>{follow=true;list().catch(fail)}
 onkeydown=e=>{
+  if($('comparison').open)return
   if(!['ArrowLeft','ArrowRight'].includes(e.key))return
   const row=rows[rows.findIndex(r=>r.id===selected)+(e.key==='ArrowLeft'?1:-1)]
   if(row){follow=false;show(row).catch(fail)}
@@ -120,5 +152,129 @@ async function poll(){
   try{if(!waiting)await refresh()}catch(e){fail(e)}
   setTimeout(poll,850)
 }
+const dialog=$('comparison'),left=$('leftShot'),right=$('rightShot')
+const canvas=$('result'),ctx=canvas.getContext('2d')
+let pair,mode='wipe',request=0,cursor=0
+
+function appendOptions(chunk){
+  for(const row of chunk){
+    const text='#'+row.id+'　'+time(row.time)+' · '+row.reason
+    for(const select of [left,right])select.add(new Option(text,row.id))
+  }
+  cursor=chunk.at(-1)?.id||0
+  $('older').hidden=!chunk.length||chunk.length%40!==0
+}
+
+// Compare stored, already masked frames. Older databases have no mask coordinates.
+function measure(a,b){
+  const layer=document.createElement('canvas')
+  layer.width=a.width;layer.height=a.height
+  const c=layer.getContext('2d',{willReadFrequently:true})
+  function read(img){
+    c.drawImage(img,0,0)
+    return c.getImageData(0,0,a.width,a.height)
+  }
+  const x=read(a).data,image=read(b),y=image.data
+  const masked=(p,i)=>current.mask&&p[i]===23&&p[i+1]===34&&p[i+2]===50
+  let total=0,changed=0
+  for(let i=0;i<x.length;i+=4){
+    if(masked(x,i)||masked(y,i)){
+      y[i]=23;y[i+1]=34;y[i+2]=50
+      continue
+    }
+    total++
+    const delta=Math.max(Math.abs(x[i]-y[i]),Math.abs(x[i+1]-y[i+1]),Math.abs(x[i+2]-y[i+2]))
+    if(delta>=24){
+      changed++
+      y[i]=255;y[i+1]=Math.round(175-delta*.46);y[i+2]=60
+    }else{
+      const grey=Math.round((y[i]+y[i+1]+y[i+2])/4+48)
+      y[i]=y[i+1]=y[i+2]=grey
+    }
+  }
+  c.putImageData(image,0,0)
+  const percentage=changed*100/total
+  const rate=changed&&percentage<0.01?'<0.01':percentage.toFixed(2)
+  return {layer,summary:total?'变化 '+rate+'%　·　'+changed.toLocaleString()+' / '+total.toLocaleString()+' 像素':'无可比较区域'}
+}
+
+function draw(){
+  for(const button of $('views').children){
+    button.setAttribute('aria-pressed',String(button.dataset.view===mode))
+    button.disabled=!pair||(!pair.diff&&button.dataset.view!=='split')
+  }
+  if(!pair)return
+  const {a,b,diff}=pair
+  const split=mode==='split',wipe=mode==='wipe'
+  $('screen').classList.toggle('split',split)
+  $('divider').hidden=$('wipe').hidden=!wipe
+  canvas.width=split?a.width+b.width+12:a.width
+  canvas.height=Math.max(a.height,b.height)
+  if(split){
+    ctx.drawImage(a,0,0);ctx.drawImage(b,a.width+12,0)
+  }else if(wipe){
+    const x=Math.round(a.width*$('wipe').value/100)
+    ctx.drawImage(b,0,0)
+    if(x)ctx.drawImage(a,0,0,x,a.height,0,0,x,a.height)
+    $('divider').style.left=$('wipe').value+'%'
+  }else ctx.drawImage(diff.layer,0,0)
+  $('legend').textContent=(split?'左 A · 右 B':wipe?'左 A · 右 B　拖动分隔线或使用方向键':'橙红色表示变化，灰色为 B 的背景')+
+    (current.mask?'　·　统计排除遮罩色像素':'')
+}
+
+async function loadPair(){
+  const ticket=++request
+  pair=null
+  $('screen').hidden=true
+  $('legend').textContent=''
+  $('metric').textContent='正在比较…'
+  draw()
+  if(left.value===right.value){$('metric').textContent='请选择两张不同的快照';return}
+  async function read(id){
+    const url=await api('image?id='+id,true)
+    try{
+      const image=new Image()
+      image.src=url
+      await image.decode()
+      return image
+    }finally{URL.revokeObjectURL(url)}
+  }
+  try{
+    const [a,b]=await Promise.all([read(left.value),read(right.value)])
+    if(ticket!==request)return
+    const diff=a.width===b.width&&a.height===b.height?measure(a,b):null
+    if(!diff)mode='split'
+    pair={a,b,diff}
+    $('metric').textContent=diff?.summary||'尺寸不同，仅支持并排查看'
+    $('screen').hidden=false
+    draw()
+  }catch(e){if(ticket===request)$('metric').textContent=e.message}
+}
+$('compare').onclick=()=>{
+  const index=rows.findIndex(row=>row.id===selected)
+  if(index<0){fail(Error('请重新选择时间线中的快照'));return}
+  left.replaceChildren();right.replaceChildren()
+  appendOptions(rows)
+  left.value=rows[index+1]?.id||rows[index-1].id
+  right.value=selected
+  $('wipe').value=50
+  dialog.showModal()
+  loadPair()
+}
+$('older').onclick=async()=>{
+  const before=cursor
+  $('older').disabled=true
+  try{
+    const chunk=await api('list?id='+before)
+    if(dialog.open&&cursor===before)appendOptions(chunk)
+  }catch(e){$('metric').textContent=e.message}
+  finally{$('older').disabled=false}
+}
+$('swap').onclick=()=>{[left.value,right.value]=[right.value,left.value];loadPair()}
+left.onchange=right.onchange=loadPair
+$('wipe').oninput=draw
+for(const button of $('views').children)button.onclick=()=>{mode=button.dataset.view;draw()}
+$('closeDiff').onclick=()=>dialog.close()
+dialog.onclose=()=>{request++;pair=null;canvas.width=0}
 poll()
 </script></html>
